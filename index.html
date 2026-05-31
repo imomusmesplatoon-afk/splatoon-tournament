@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>スプラトゥーン大会管理 — エントリー・対戦表・ブキビンゴ</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="header">
+    <h1>スプラトゥーン大会管理</h1>
+    <p class="subtitle">エントリー · 総当たり対戦表 · 結果入力 · Wビンゴ（各カード2ライン · 縦横斜め可）</p>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="cards">ブキビンゴカード</button>
+    <button type="button" class="tab" data-tab="teams">エントリー</button>
+    <button type="button" class="tab" data-tab="matches">対戦表・結果</button>
+    <button type="button" class="tab" data-tab="bingo">ビンゴ状況</button>
+    <button type="button" class="tab" data-tab="standings">最終順位</button>
+  </nav>
+
+  <main>
+    <!-- ブキビンゴカード -->
+    <section id="panel-cards" class="panel active">
+      <div class="card-block">
+        <h2>ブキビンゴカード登録（5×5）</h2>
+        <p class="hint">各マスにブキ名を入力してカードを登録します。チームは登録済みカードから2枚を選びます。</p>
+        <form id="form-bingo-card" class="form-grid">
+          <label class="full-width">
+            カード名
+            <input type="text" id="card-name" required placeholder="例: カードA" />
+          </label>
+          <div id="card-grid-input" class="bingo-input-grid"></div>
+          <div class="actions">
+            <button type="submit" class="btn primary">カードを登録</button>
+            <button type="button" id="btn-fill-sample" class="btn secondary">サンプルブキを入れる</button>
+          </div>
+        </form>
+      </div>
+      <div class="card-block">
+        <h3>登録済みカード</h3>
+        <div id="cards-list" class="cards-list"></div>
+      </div>
+    </section>
+
+    <!-- エントリー -->
+    <section id="panel-teams" class="panel">
+      <div class="card-block">
+        <h2>チームエントリー（2名1チーム）</h2>
+        <form id="form-team" class="form-inline">
+          <label>チーム名 <input type="text" id="team-name" required /></label>
+          <label>プレイヤー1 <input type="text" id="team-p1" required /></label>
+          <label>プレイヤー2 <input type="text" id="team-p2" required /></label>
+          <label>ビンゴカード1
+            <select id="team-card1" required><option value="">選択</option></select>
+          </label>
+          <label>ビンゴカード2
+            <select id="team-card2" required><option value="">選択</option></select>
+          </label>
+          <button type="submit" class="btn primary">エントリー登録</button>
+        </form>
+      </div>
+      <div class="card-block">
+        <h3>エントリーチーム</h3>
+        <div id="teams-list"></div>
+        <div class="actions" style="margin-top:1rem">
+          <button type="button" id="btn-generate-matches" class="btn primary">1周目の対戦表を作成</button>
+          <button type="button" id="btn-add-round" class="btn secondary" disabled>次の週の対戦表を追加</button>
+          <span id="match-gen-hint" class="hint"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 対戦表 -->
+    <section id="panel-matches" class="panel">
+      <div class="card-block">
+        <div class="row-between">
+          <h2>対戦表・結果入力</h2>
+          <div class="actions">
+            <button type="button" id="btn-copy-table" class="btn secondary" disabled>対戦表をコピー</button>
+            <span id="copy-status" class="copy-status"></span>
+          </div>
+        </div>
+        <p class="hint">1セット＝2試合。同じ「同時進行枠」の対戦は並行して実施できます（表示順＝大会当日の進行目安）。</p>
+        <label class="round-filter-label">表示する週
+          <select id="matrix-round-filter"><option value="all">全週</option></select>
+        </label>
+        <div id="matches-table-wrap"></div>
+      </div>
+      <div class="card-block">
+        <h3>マトリクス表示（総当たり）</h3>
+        <div id="matrix-wrap" class="matrix-wrap"></div>
+      </div>
+    </section>
+
+    <!-- 最終順位 -->
+    <section id="panel-standings" class="panel">
+      <div class="card-block">
+        <h2>最終順位</h2>
+        <p class="hint">Wビンゴ達成（2枚のカードそれぞれでライン2本）したチームを、第1試合達成→第2試合達成の順に表示します。</p>
+        <div id="final-standings-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ビンゴ状況 -->
+    <section id="panel-bingo" class="panel">
+      <div id="champion-banner" class="champion-banner hidden"></div>
+      <div id="ranking-banner" class="ranking-banner hidden"></div>
+      <div id="round-legend" class="round-legend"></div>
+      <div id="bingo-status-list"></div>
+    </section>
+  </main>
+
+  <!-- 結果入力モーダル -->
+  <dialog id="dialog-result" class="dialog">
+    <form method="dialog" id="form-result">
+      <h3 id="dialog-match-title">試合結果</h3>
+      <input type="hidden" id="result-match-id" />
+      <fieldset id="fieldset-g1">
+        <legend>第1試合</legend>
+        <label>勝者
+          <select id="result-g1-winner"><option value="">未実施</option></select>
+        </label>
+        <p id="result-g1-card-hint" class="result-card-hint"></p>
+        <div id="result-g1-cards" class="result-cards-panel"></div>
+      </fieldset>
+      <fieldset id="fieldset-g2">
+        <legend>第2試合</legend>
+        <label>勝者
+          <select id="result-g2-winner"><option value="">未実施</option></select>
+        </label>
+        <p id="result-g2-card-hint" class="result-card-hint"></p>
+        <div id="result-g2-cards" class="result-cards-panel"></div>
+      </fieldset>
+      <p class="hint">勝者を選ぶと、エントリー時に登録した2枚のビンゴカードが表示されます。獲得したブキのマスをクリックして選択してください（既に〇のマスは選択できません）。</p>
+      <div class="dialog-actions">
+        <button type="submit" class="btn primary">保存</button>
+        <button type="button" class="btn secondary" id="btn-dialog-cancel">キャンセル</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
